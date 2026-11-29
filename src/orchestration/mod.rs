@@ -8,6 +8,7 @@ pub(crate) mod control;
 mod control_socket;
 mod coordinator;
 mod core;
+mod coverage;
 mod document_review;
 mod driver;
 pub(crate) mod goal_budget;
@@ -24,6 +25,10 @@ pub use check::{
     EvaluationSubject,
 };
 pub use control::{GoalBlocker, GoalOutcome, GoalStage, GoalStatus, GoalTerminalIntent};
+pub use coverage::{
+    PLAN_COVERAGE_SCHEMA, PLAN_COVERAGE_SKILL, PlanCoverage, RequirementCoverage,
+    register_plan_coverage,
+};
 pub use goal_budget::{
     GoalBudget, GoalBudgetAmount, GoalBudgetOverrun, GoalBudgetView, GoalLimitSources, GoalMeter,
     GoalReservation,
