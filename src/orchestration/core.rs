@@ -1282,6 +1282,157 @@ mod tests {
             }
         }
     }
+    struct VerifyClarification;
+    #[async_trait::async_trait]
+    impl Executor for VerifyClarification {
+        fn enforces_json_candidate_limit(&self) -> bool {
+            true
+        }
+
+        fn capabilities(&self) -> ExecutorCapabilities {
+            ExecutorCapabilities::MANAGED
+        }
+
+        async fn execute(
+            &self,
+            invocation: Invocation,
+            tools: Arc<dyn ToolBridge>,
+            cancel: tokio_util::sync::CancellationToken,
+        ) -> ExecutionOutcome {
+            let role = tools.goal_context().unwrap().role;
+            if matches!(role, GoalRunRole::PlanCheck { .. }) {
+                let input: CheckInput =
+                    serde_json::from_value(invocation.stage_input.clone()).unwrap();
+                let facts: Vec<SignalFact> =
+                    serde_json::from_value(input.goal_inputs[CHECK_PLANNING_SIGNALS].clone())
+                        .unwrap();
+                assert_eq!(facts.len(), 1);
+                assert_eq!(
+                    facts[0].payload,
+                    json!("Keep scope to the supplied document")
+                );
+                assert!(
+                    input
+                        .evidence_refs
+                        .contains(&format!("planning-signal:{}", facts[0].id))
+                );
+                let mut basis = GoalBasis {
+                    audience: None,
+                    purpose: Some("Review the supplied document".into()),
+                    deliverables: vec!["Review report".into()],
+                    scope: vec!["Supplied document".into()],
+                    non_goals: vec![],
+                    constraints: vec![],
+                    requirements: vec![GoalRequirement {
+                        id: "R1".into(),
+                        result: "Review only the supplied document".into(),
+                        completion: "Every finding cites that document".into(),
+                        origins: vec![GoalOrigin::Signal {
+                            signal_id: facts[0].id.clone(),
+                        }],
+                    }],
+                    assumptions: vec![],
+                    unknowns: vec![],
+                };
+                basis.validate_origins(&input).unwrap();
+                basis.requirements[0].origins[0] = GoalOrigin::Signal {
+                    signal_id: "signal-fabricated".into(),
+                };
+                assert_eq!(
+                    basis.validate_origins(&input).unwrap_err().code,
+                    "plan_invalid"
+                );
+            }
+            if matches!(role, GoalRunRole::FinalCheck { .. }) {
+                assert!(
+                    invocation.stage_input["goal_inputs"]
+                        .get(CHECK_PLANNING_SIGNALS)
+                        .is_none()
+                );
+            }
+            RequestPlanningInput
+                .execute(invocation, tools, cancel)
+                .await
+        }
+    }
+
+    #[tokio::test]
+    async fn plan_checker_can_cite_accepted_clarification_without_exposing_it_to_final_checker() {
+        let (_directory, runtime, goals, caller, request) =
+            setup_custom(Some(Arc::new(VerifyClarification)), true, |registry| {
+                register_goal_clarification(registry).unwrap();
+                let mut checker = registry.checkers["quality@1"].clone();
+                checker
+                    .goal_input_fields
+                    .push(CHECK_PLANNING_SIGNALS.into());
+                registry
+                    .register_checker("clarification@1", checker)
+                    .unwrap();
+
+                let profile = registry.profiles.get_mut("document-review@1").unwrap();
+                let mut requirement = profile.checks[0].clone();
+                requirement.phase = CheckPhase::Plan;
+                requirement.id = "clarification".into();
+                requirement.checker_ref = "clarification@1".into();
+                requirement.target_outputs.clear();
+                profile.checks.push(requirement);
+            })
+            .await;
+        let id = goals.submit(request, &caller).await.unwrap().goal_id;
+        let waiting = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let snapshot = goals.get(&id, &caller).await.unwrap();
+                if snapshot.status == GoalStatus::Waiting {
+                    break snapshot;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let wait = &waiting.waiting[0];
+        goals
+            .signal(
+                &id,
+                GoalSignalRequest {
+                    protocol_version: 1,
+                    wait_id: wait.wait_id.clone(),
+                    nonce: wait.nonce.clone(),
+                    payload: json!("Keep scope to the supplied document"),
+                    request_key: "scope-clarification".into(),
+                    expected_revision: waiting.revision,
+                },
+                &caller,
+            )
+            .await
+            .unwrap();
+        let terminal = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let snapshot = goals.get(&id, &caller).await.unwrap();
+                if snapshot.status == GoalStatus::Finished {
+                    break snapshot;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(terminal.outcome, Some(GoalOutcome::Achieved));
+        let evaluations = goals.evaluations(&id, &caller).await.unwrap();
+        let plan = evaluations
+            .iter()
+            .find(|receipt| receipt.check_id == "clarification")
+            .unwrap();
+        assert_eq!(plan.verdict, EvaluationVerdict::Pass);
+        assert!(
+            plan.evaluation
+                .evidence_refs
+                .iter()
+                .any(|id| id.starts_with("planning-signal:signal-"))
+        );
+        runtime.shutdown().await.unwrap();
+    }
+
     #[tokio::test]
     async fn planning_signal_preserves_pause_nonce_and_replays_without_new_work() {
         let (_directory, runtime, goals, caller, request) =

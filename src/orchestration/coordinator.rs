@@ -512,6 +512,7 @@ impl GoalCore {
                     &next.prepared.request.spec.goal,
                     &next.prepared.spec_digest,
                     &next.prepared.request.spec.inputs,
+                    &next.signals,
                     &requirement.id,
                     CheckInputPhase::Plan,
                     &requirement.checker_ref,
@@ -747,8 +748,18 @@ impl GoalCore {
         issued: &IssuedCheck,
     ) -> Result<BTreeSet<String>> {
         let mut evidence = BTreeSet::new();
-        for field in issued.input.goal_inputs.keys() {
-            evidence.insert(format!("goal-input:{field}"));
+        for (field, value) in &issued.input.goal_inputs {
+            if field == CHECK_PLANNING_SIGNALS {
+                let signals: Vec<crate::SignalFact> = serde_json::from_value(value.clone())?;
+                for signal in &signals {
+                    if !next.signals.iter().any(|stored| stored.id == signal.id) {
+                        return Err(Error::io("issued planning signal no longer exists"));
+                    }
+                    evidence.insert(super::check::planning_signal_ref(signal));
+                }
+            } else {
+                evidence.insert(format!("goal-input:{field}"));
+            }
         }
         if let CheckSubject::Artifacts { targets, .. } = &issued.input.subject {
             for target in targets.values() {

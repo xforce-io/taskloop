@@ -11,6 +11,7 @@ mod core;
 mod document_review;
 mod driver;
 pub(crate) mod goal_budget;
+mod intent;
 mod lifecycle;
 mod nodes;
 mod observation;
@@ -20,13 +21,17 @@ mod registry;
 mod schema;
 mod types;
 pub use check::{
-    CheckInput, CheckInputPhase, CheckSubject, CheckTarget, CheckTargetIdentity, EvaluationReceipt,
-    EvaluationSubject,
+    CHECK_PLANNING_SIGNALS, CheckInput, CheckInputPhase, CheckSubject, CheckTarget,
+    CheckTargetIdentity, EvaluationReceipt, EvaluationSubject,
 };
 pub use control::{GoalBlocker, GoalOutcome, GoalStage, GoalStatus, GoalTerminalIntent};
 pub use goal_budget::{
     GoalBudget, GoalBudgetAmount, GoalBudgetOverrun, GoalBudgetView, GoalLimitSources, GoalMeter,
     GoalReservation,
+};
+pub use intent::{
+    GOAL_BASIS_SCHEMA, GOAL_CLARIFICATION_SCHEMA, GOAL_CLARIFICATION_SKILL, GoalBasis, GoalOrigin,
+    GoalRequirement, GoalUnknown, register_goal_clarification,
 };
 pub use plan::{
     OrchestrationOptions, PlanIssue, PlanIssueCategory, PlanValidationContext,

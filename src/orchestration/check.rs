@@ -1,8 +1,16 @@
 use super::{plan::bounded_json, registry::FrozenRegistry, schema::invalid, *};
-use crate::{Error, Result, json::digest};
+use crate::{Error, Result, SignalFact, json::digest};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
+
+/// Opt-in field in a plan checker's `goal_input_fields`. The runtime supplies
+/// the accepted planning replies under this key, independently of caller input.
+pub const CHECK_PLANNING_SIGNALS: &str = "_tl.planning_signals";
+
+pub(super) fn planning_signal_ref(signal: &SignalFact) -> String {
+    format!("planning-signal:{}", signal.id)
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -143,6 +151,7 @@ impl FrozenRegistry {
         goal: &str,
         spec_digest: &str,
         goal_inputs: &Value,
+        planning_signals: &[SignalFact],
         check_id: &str,
         phase: CheckInputPhase,
         checker_ref: &str,
@@ -156,13 +165,26 @@ impl FrozenRegistry {
             .get(checker_ref)
             .ok_or_else(|| invalid("/checker_ref", "unknown checker"))?;
         let rules = &self.rules[&checker.rules_ref];
-        let projected: BTreeMap<String, Value> = checker
+        let mut projected: BTreeMap<String, Value> = checker
             .goal_input_fields
             .iter()
+            .filter(|field| field.as_str() != CHECK_PLANNING_SIGNALS)
             .filter_map(|k| goal_inputs.get(k).map(|value| (k.clone(), value.clone())))
             .collect();
         let mut evidence = evidence;
         evidence.extend(projected.keys().map(|field| format!("goal-input:{field}")));
+        if phase == CheckInputPhase::Plan
+            && checker
+                .goal_input_fields
+                .iter()
+                .any(|field| field == CHECK_PLANNING_SIGNALS)
+        {
+            projected.insert(
+                CHECK_PLANNING_SIGNALS.into(),
+                serde_json::to_value(planning_signals)?,
+            );
+            evidence.extend(planning_signals.iter().map(planning_signal_ref));
+        }
         let input = CheckInput {
             protocol_version: 1,
             goal_id: goal_id.into(),

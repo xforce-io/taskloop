@@ -767,6 +767,7 @@ fn one_evaluation_path_checks_rules_evidence_and_verdict_then_runtime_issues_ide
             "Review",
             &"0".repeat(64),
             &json!({"document_text":"The document","secret":"not visible"}),
+            &[],
             "quality",
             CheckInputPhase::GoalFinal,
             "quality@1",
