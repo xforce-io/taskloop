@@ -828,6 +828,7 @@ impl GoalCore {
             &next.prepared.request.spec.goal,
             &next.prepared.spec_digest,
             &next.prepared.request.spec.inputs,
+            &[],
             id,
             phase,
             checker,

@@ -685,6 +685,16 @@ fn validate_node(
         let checker = checkers
             .get(&evaluation.checker_ref)
             .ok_or_else(|| invalid("/evaluation/checker_ref", "unknown checker"))?;
+        if checker
+            .goal_input_fields
+            .iter()
+            .any(|field| field == CHECK_PLANNING_SIGNALS)
+        {
+            return Err(invalid(
+                "/evaluation/checker_ref",
+                "planning signals are only available to plan checkers",
+            ));
+        }
         let (member_id, member) = node
             .members
             .first_key_value()
@@ -869,6 +879,17 @@ fn validate_profile(
             .get(&check.checker_ref)
             .ok_or_else(|| invalid("/checks/checker_ref", "unknown checker"))?;
         used_checkers.insert(check.checker_ref.as_str());
+        if check.phase != CheckPhase::Plan
+            && checker
+                .goal_input_fields
+                .iter()
+                .any(|field| field == CHECK_PLANNING_SIGNALS)
+        {
+            return Err(invalid(
+                "/checks/checker_ref",
+                "planning signals are only available to plan checkers",
+            ));
+        }
         if rules[&checker.rules_ref].digest != check.rules_digest {
             return Err(invalid("/checks/rules_digest", "rules digest mismatch"));
         }
@@ -893,6 +914,11 @@ fn validate_profile(
         used_entries.insert(&checker.entry_ref);
         let input = fixed_object(schemas, &profile.goal_input_schema)?;
         if checker.goal_input_fields.iter().any(|field| {
+            if field == CHECK_PLANNING_SIGNALS {
+                return input["properties"]
+                    .as_object()
+                    .is_some_and(|props| props.contains_key(field));
+            }
             !input["properties"]
                 .as_object()
                 .is_some_and(|props| props.contains_key(field))

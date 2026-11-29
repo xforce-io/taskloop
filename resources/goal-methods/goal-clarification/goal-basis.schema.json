@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "taskloop-method:goal-basis:v1",
+  "type": "object",
+  "properties": {
+    "audience": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "purpose": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deliverables": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      },
+      "minItems": 1,
+      "maxItems": 24
+    },
+    "scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      },
+      "minItems": 1,
+      "maxItems": 24
+    },
+    "non_goals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      },
+      "minItems": 0,
+      "maxItems": 24
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      },
+      "minItems": 0,
+      "maxItems": 24
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$"
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "completion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 900
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "original"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "input"
+                    },
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "signal"
+                    },
+                    "signal_id": {
+                      "type": "string",
+                      "pattern": "^signal-[a-f0-9-]+$",
+                      "maxLength": 96
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "signal_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "inference"
+                    },
+                    "basis": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 700
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "basis"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "completion",
+          "origins"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      },
+      "minItems": 0,
+      "maxItems": 24
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "missing": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          }
+        },
+        "required": [
+          "missing",
+          "impact"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 24
+    }
+  },
+  "required": [
+    "audience",
+    "purpose",
+    "deliverables",
+    "scope",
+    "non_goals",
+    "constraints",
+    "requirements",
+    "assumptions",
+    "unknowns"
+  ],
+  "additionalProperties": false
+}
