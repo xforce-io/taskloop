@@ -29,3 +29,9 @@ cargo run --locked --offline --manifest-path tests/inquiry_consumer/Cargo.toml -
 ```
 
 check只验证注册，不计S6通过。positive需核对article.md、citation-backtrace.json、原文/快照及公开Evaluation；negative需核对not_met与保留的文章/缺口；document需证明替换Profile后真实执行同一核心。保留失败目录和真实Trace降级，不在失败后修改规则或配额来改判原任务。
+
+## Issue #25 目标澄清
+
+- S1.A1 / S2.A1。用公开 Goal 接口从两个领域提交原意。记录七类内容和用途，检查信息充分、补充后充分、继续待补三条路径。核对等待、回执、到期和重放。
+- S3.A1。用已收补充的 ID 检查计划，独立检查收到真实信号，伪造引用拒绝。锁定后重新打开同一目标读取原意、计划和评价；意图改变须显式新建关联 Goal。
+- S4.A1 / S5.A1。分别用 Inquiry 和文档评审的真实 Agent 走主路径。记录领域方法更换、四类载体的选择及四类反例。受控执行只证明程序能投影真实补充及拒绝伪造，不能替代真实理解。

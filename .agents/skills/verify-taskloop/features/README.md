@@ -12,6 +12,10 @@
 | [07-goal-acceptance-reliability](07-goal-acceptance-reliability.md) | Goal评价、预算、控制及公开progress | #10 S4–S5 评价、幂等、隔离、停止与崩溃恢复；#20 S1–S2 评价输入与在线接纳恢复 |
 | [08-application-integration](08-application-integration.md) | Inquiry公开Goal消费者、真实Milkie/Harness | #10 S6 真实研究、未达标及第二业务 |
 
+## Issue #25 目标澄清
+
+[设计 v0.1](../../../../docs/design/25-intent-goal-clarification.md) §11 定义 S1.A1–S5.A1。主要入口为[应用集成](08-application-integration.md#issue-25-目标澄清)，同时核对[规划和等待](06-goal-dag.md)及既有鉴权。
+
 ## Issue #26 目标与计划覆盖
 
 依据为[设计 v0.1](../../../../docs/design/26-goal-plan-coverage.md) §11。S1.A1–S5.A1 见[计划覆盖](07-goal-acceptance-reliability.md#issue-26-计划覆盖)，跨领域入口见 [应用集成](08-application-integration.md)。
