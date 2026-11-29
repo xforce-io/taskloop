@@ -74,3 +74,10 @@ SDK受控夹具的普通结果校验预留为1000毫秒，避免低配CI的存�
 | #20 S2 | Runtime::open_orchestrated → Goals::submit/get：在 Planner、业务 Worker、最终检查接纳事务分别注入真实 SQLite 写失败，观察 Checking 后恢复存储；同宿主自动 failed/settled，无额外执行、无不当接纳、无预留或占槽泄漏，未知检查耗时保留 unknown。最终检查故障仍保留此前文章。对应 `runtime_reconciles_acceptance_failures_for_planner_worker_and_final_check`。 |
 
 `acceptance_write_failure_is_settled_online_without_reexecution` 另通过明确的事务错误断言和重复维护检验收束幂等。故障注入只作用于临时数据库；受控 Executor 不证明真实模型或原生 Harness 故障。保全检查包含上文重开恢复、期限/暂停、公开 Goal SDK 及旧 Flow。
+
+## Issue #26 计划覆盖
+
+- S1.A1 / S2.A1。用公开接口分别在 Workflow 和 Autonomous 下提交已澄清目标，对照获准能力、必需要求、工作节点、公开产物和检查回执。锁定计划可读，理由说明模式为何适用。
+- S3.A1。在结构校验后检查覆盖：漏产物、漏评价、能力不足、预算不够分别观察原因；保留一次有界修正。无覆盖通过时不派商务工作。
+- S4.A1。从计划确认某项要求，再读取产物和最终评价的摘要。另用一项所有节点成功但结果仍不达标的例子核对终态。
+- S5.A1。冻结方法，跑研究和文档评审两类真实 Agent，至少各一次并覆盖两种模式。记录四类载体的取舍，保留真实上下文证据和全部反例。

@@ -257,14 +257,41 @@ impl GoalCore {
             .and_then(|p| p.failure.as_ref())
             .map(|f| f.issues.clone())
             .unwrap_or_default();
-        let check_results = previous
-            .map(|p| {
-                p.check_ids
-                    .iter()
-                    .filter_map(|id| record.checks.get(id).map(|c| c.view.clone()))
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+        let mut check_results = Vec::new();
+        for check in previous
+            .into_iter()
+            .flat_map(|proposal| &proposal.check_ids)
+            .filter_map(|id| record.checks.get(id))
+        {
+            let mut feedback = check.view.clone();
+            if feedback.verdict == Some(EvaluationVerdict::Fail)
+                && let Some(sha) = &check.receipt_sha
+            {
+                let receipt: EvaluationReceipt =
+                    serde_json::from_slice(&self.inner.store.read_blob(sha)?)?;
+                let finding = receipt
+                    .evaluation
+                    .violations
+                    .first()
+                    .map(|violation| (&violation.subject, &violation.message))
+                    .or_else(|| {
+                        receipt.evaluation.results.iter().find_map(|item| {
+                            (item.verdict == EvaluationVerdict::Fail)
+                                .then_some((&item.id, &item.message))
+                        })
+                    });
+                if let Some((subject, message)) = finding {
+                    let subject: String = subject.chars().take(120).collect();
+                    let message: String = message.chars().take(480).collect();
+                    feedback.error = Some(Error::new(
+                        "plan_check_failed",
+                        "/evaluation",
+                        format!("{subject}: {message}"),
+                    ));
+                }
+            }
+            check_results.push(feedback);
+        }
         let catalog = profile
             .capabilities
             .iter()

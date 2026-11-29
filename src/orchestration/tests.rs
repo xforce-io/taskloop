@@ -4,7 +4,11 @@ use crate::{
 };
 use async_trait::async_trait;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    sync::Arc,
+};
 use tokio_util::sync::CancellationToken;
 
 struct NeverExecute;
@@ -400,6 +404,64 @@ fn valid_plan_is_checked_without_any_execution() {
     assert_eq!(result.topological_order(), &["review"]);
     assert_eq!(result.digest().len(), 64);
 }
+#[test]
+fn structurally_valid_plan_still_requires_a_real_output_and_required_evaluation_for_each_goal_item()
+{
+    let (mut registry, bindings) = fixture();
+    register_plan_coverage(&mut registry).unwrap();
+    registry.validate_and_freeze(&bindings).unwrap();
+    let plan = registry
+        .validate_plan(
+            &serde_json::to_vec(&example_plan(&registry)).unwrap(),
+            &context(&registry),
+            &options(),
+        )
+        .unwrap();
+    let required = BTreeSet::from(["R1".into(), "R2".into()]);
+    let checks = BTreeSet::from(["quality".into()]);
+    let first = RequirementCoverage {
+        requirement_id: "R1".into(),
+        work_nodes: vec!["review".into()],
+        output: "report".into(),
+        check: "quality".into(),
+    };
+    let mut coverage = PlanCoverage {
+        selection_reason: "The review capability can deliver the required findings.".into(),
+        requirements: vec![first.clone()],
+    };
+    let error = coverage
+        .validate(plan.proposal(), &required, &checks)
+        .unwrap_err();
+    assert!(error.message.contains("R2"));
+
+    coverage.requirements.push(RequirementCoverage {
+        requirement_id: "R2".into(),
+        output: "missing".into(),
+        ..first.clone()
+    });
+    assert_eq!(
+        coverage
+            .validate(plan.proposal(), &required, &checks)
+            .unwrap_err()
+            .path,
+        "/coverage/requirements/1/output"
+    );
+
+    coverage.requirements[1].output = first.output;
+    coverage.requirements[1].check = "unchecked".into();
+    assert_eq!(
+        coverage
+            .validate(plan.proposal(), &required, &checks)
+            .unwrap_err()
+            .path,
+        "/coverage/requirements/1/check"
+    );
+    coverage.requirements[1].check = first.check;
+    coverage
+        .validate(plan.proposal(), &required, &checks)
+        .unwrap();
+}
+
 #[test]
 fn malformed_cyclic_or_unauthorized_plans_are_rejected_with_paths() {
     let (mut registry, bindings) = fixture();
